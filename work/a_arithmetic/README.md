@@ -1,6 +1,6 @@
-# LAB 19 · Người A — Arithmetic with Parentheses (`work/a_arithmetic/`)
+# LAB 19 · Mai Tuấn Anh — Arithmetic with Parentheses (`work/a_arithmetic/`)
 
-Luồng đầu cuối độc lập của **Người A**: sinh biểu thức số học có ngoặc với đáp án chuẩn tính bằng AST, kiểm định bằng verifier nghiêm ngặt theo định dạng `FINAL_ANSWER: <integer>`, thử lừa verifier bằng các ca đối kháng, và lọc dataset `accepted.jsonl` / `rejected.jsonl`.
+Luồng đầu cuối độc lập của **Mai Tuấn Anh**: sinh biểu thức số học có ngoặc với đáp án chuẩn tính bằng AST, kiểm định bằng verifier nghiêm ngặt theo định dạng `FINAL_ANSWER: <integer>`, thử lừa verifier bằng các ca đối kháng, và lọc dataset `accepted.jsonl` / `rejected.jsonl`.
 
 ## Cấu trúc thư mục
 

@@ -1,4 +1,4 @@
-# B — Dataset xếp lịch có verifier
+# LAB 19 · Nguyễn Hữu Tiến — Dataset xếp lịch có verifier
 
 ## Bài toán
 
