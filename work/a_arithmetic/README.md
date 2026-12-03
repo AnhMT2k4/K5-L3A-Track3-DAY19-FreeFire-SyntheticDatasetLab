@@ -39,6 +39,19 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 
 ## Số liệu đã chạy và kiểm chứng
 
+### Gemini thật (03/12/2026)
+
+Đã chạy `gemini-2.5-flash`, temperature `0.7`, 5 task × 3 lượt cho mỗi mức:
+
+| Mức | Log thô | PASS | FAIL |
+|---|---|---:|---:|
+| medium | `data/gemini/attempts.jsonl` | 15 | 0 |
+| hard | `data/gemini_hard/attempts.jsonl` | 15 | 0 |
+
+Cả hai log đã được `runner.py reverify` kiểm lại: `verdict_mismatches = 0`, `count_invariant_ok = true`. Các file `accepted.jsonl` và `rejected.jsonl` của từng mức nằm cùng thư mục log. **Không có mẫu LLM bị loại** trong hai batch này; 6 mẫu FAIL ở tập probe bên dưới là ca thử verifier, không được tính vào tỉ lệ model. Độ khó hiện vẫn quá thấp đối với model này, kể cả mức `hard`.
+
+### Verifier probe (không phải LLM)
+
 - **Unit & adversarial test (`test_verifier.py`)**: `8/8` test PASS (`0.002s`).
 - **Tập verifier-probe (`data/probe_attempts.jsonl`)**:
   - Số task: `5` (`seed` từ `1900` đến `1904`, độ khó `medium`)
@@ -47,7 +60,7 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
   - `FAIL`: `6` (đúng số record trong `data/rejected.jsonl`)
   - Kiểm tra bất biến `attempts == PASS + FAIL` và `verdict_mismatches == 0`: **Đạt** (`count_invariant_ok: true`).
 
-> **Ghi chú trung thực về model:** Môi trường chạy hiện tại không có sẵn API key (`OPENAI_API_KEY`, `GEMINI_API_KEY`) hay dịch vụ model cục bộ (`ollama`, `lmstudio`), nên **chưa chạy suy luận với LLM thật**. Không có output LLM nào bị giả lập; mọi bản ghi trong `data/*.jsonl` đều ghi rõ `model: "verifier_probe_fixture"` để phục vụ kiểm tra verifier và đối chiếu số liệu.
+> Tập probe ở thư mục `data/` ghi `model: "verifier_probe_fixture"`; đây là dữ liệu thử verifier. Các lượt Gemini thật nằm riêng trong `data/gemini/` và `data/gemini_hard/`.
 
 ## Thử lừa verifier và kết quả
 
@@ -71,4 +84,4 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 
 1. **Phạm vi toán tử**: Mới hỗ trợ `+`, `-`, `*` trên số nguyên; chưa có phép chia nguyên hay lũy thừa.
 2. **Độ nhạy định dạng**: Verifier yêu cầu đúng `FINAL_ANSWER: <integer>` ở dòng cuối; một model tính đúng nhưng dùng `\boxed{...}` hoặc quên tag sẽ bị tính là `FAIL` (lỗi format chứ không phải lỗi toán).
-3. **Chưa có số liệu LLM thật**: Cần chạy lệnh `runner.py run` với một model cụ thể để đo `pass rate` thực tế và điều chỉnh độ khó (`easy` / `medium` / `hard`) nếu tỉ lệ đỗ quá cao hoặc quá thấp.
+3. **Tỉ lệ LLM chưa phân tách được độ khó**: Gemini đạt 30/30 PASS ở cả medium và hard. Cần tăng biên độ số, độ sâu biểu thức hoặc thử model yếu hơn nếu muốn tập có cả PASS lẫn FAIL. Hai batch hiện tại quá nhỏ để suy rộng hiệu năng.

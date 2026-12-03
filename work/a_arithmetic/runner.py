@@ -145,7 +145,9 @@ def cmd_run(args: argparse.Namespace) -> int:
                 else:
                     raise ValueError(f"Unsupported backend: {args.backend}")
             except Exception as exc:
-                raw = f"__API_ERROR__: {exc}"
+                raise RuntimeError(
+                    f"Model call failed for {task.task_id}, attempt {attempt}; no dataset was written"
+                ) from exc
 
             rec = _build_record(
                 task=task,

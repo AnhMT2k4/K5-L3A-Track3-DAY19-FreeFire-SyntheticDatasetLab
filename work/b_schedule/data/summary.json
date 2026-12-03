@@ -1,0 +1,10 @@
+{
+  "source": "stochastic_baseline_not_llm",
+  "tasks": 10,
+  "attempts_per_task": 5,
+  "attempts": 50,
+  "pass": 7,
+  "fail": 43,
+  "accepted": 7,
+  "rejected": 43
+}
