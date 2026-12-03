@@ -1,5 +1,7 @@
 # LAB 19 · Nguyễn Hữu Tiến — Dataset xếp lịch có verifier
 
+Dùng Codex hỗ trợ viết mã, test và báo cáo; số liệu được audit lại từ output thô.
+
 ## Bài toán
 
 Model nhận 6 ca `D1`–`D6`, 4 người và danh sách ca mỗi người không thể trực. Output phải là **một JSON object duy nhất** ánh xạ từng ca sang một người. Verifier kiểm đủ và chỉ đúng 6 ca, tên người hợp lệ, không xếp vào ca bận, tối đa 2 ca/người, và hai ca liên tiếp không cùng người. Generator cài sẵn một lịch hợp lệ trước khi sinh ca bận nên mọi task đều có lời giải. Task này hữu ích để thử khả năng tuân thủ nhiều ràng buộc cùng lúc; verifier chấm tự động được.

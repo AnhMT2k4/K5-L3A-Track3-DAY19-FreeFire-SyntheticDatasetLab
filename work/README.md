@@ -2,6 +2,8 @@
 
 Nhóm gồm **Mai Tuấn Anh** và **Nguyễn Hữu Tiến**. Hai bài chạy độc lập, mỗi bài có generator, verifier, dữ liệu và báo cáo riêng:
 
+Nhóm dùng Codex hỗ trợ viết/chỉnh sửa code, test và báo cáo; mọi số liệu nêu dưới đây được đối chiếu với log và verifier. Thông tin thành viên, vai trò và bằng chứng cá nhân nằm trong [TEAM.md](../TEAM.md).
+
 | Người | Bài | Kiểm tra độc lập | Trạng thái dữ liệu hiện tại |
 |---|---|---|---|
 | Mai Tuấn Anh | [Số học có ngoặc](a_arithmetic/README.md) | `python work/a_arithmetic/test_verifier.py` và `python work/a_arithmetic/runner.py reverify --input work/a_arithmetic/data/gemini/attempts.jsonl` | Gemini 2.5: medium 15/15, hard 15/15 PASS. Gemini 3.8: 5/5 lượt API thành công PASS; 55 lỗi API có trong log 60 lượt và file rejected, không phải lời giải sai |
