@@ -69,3 +69,8 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 1. **Phạm vi toán tử**: Mới hỗ trợ `+`, `-`, `*` trên số nguyên; chưa có phép chia nguyên hay lũy thừa.
 2. **Độ nhạy định dạng**: Verifier yêu cầu đúng `FINAL_ANSWER: <integer>` ở dòng cuối; một model tính đúng nhưng dùng `\boxed{...}` hoặc quên tag sẽ bị tính là `FAIL` (lỗi format chứ không phải lỗi toán).
 3. **Giới hạn quota API miễn phí**: Ở lần chạy 60 lượt liên tiếp trên Gemini Free Tier (5 requests/phút), 55/60 lượt bị `429`/`503` nên chưa thu được mẫu sai về mặt tính toán của model; cần chạy kèm `--delay 13` (hoặc độ khó `hard`) để quan sát thêm các lỗi sai toán học thực tế của model.
+
+## Nguồn dữ liệu và model sử dụng
+
+- **Dữ liệu đầu vào (synthetic)**: Sinh hoàn toàn bằng code cục bộ trong `generator.py` từ seed số nguyên (`1900`–`1919`), không dùng bộ dữ liệu bên ngoài.
+- **Model**: `gemini-3.8-flash` gọi qua Google Gemini API (`google-genai`), gói Free Tier (giới hạn 5 requests/phút, tuân theo điều khoản dịch vụ Google Gemini API).
