@@ -8,9 +8,9 @@ Luồng đầu cuối độc lập của **Người A**: sinh biểu thức số
 - `verifier.py`: Verifier nghiêm ngặt kiểm tra định dạng và giá trị số nguyên ở dòng cuối `FINAL_ANSWER: <integer>`.
 - `test_verifier.py`: 8 unit & adversarial tests (đúng, sai, bẫy số đúng trong suy luận, nhiều tag `FINAL_ANSWER:`, văn bản thừa phía sau, biểu thức chưa rút gọn / float, input không hợp lệ).
 - `runner.py`: CLI gồm 3 lệnh `probe`, `reverify`, và `run` (gọi model thật qua OpenAI-compatible/Ollama hoặc Gemini).
-- `data/probe_attempts.jsonl`: Log thô của 8 lượt kiểm thử verifier (`model = "verifier_probe_fixture"`).
-- `data/accepted.jsonl`: 2 mẫu `PASS` được giữ lại.
-- `data/rejected.jsonl`: 6 mẫu `FAIL` kèm lý do loại cụ thể.
+- `data/attempts.jsonl`: Log thô của 60 lượt chạy model thật (`gemini:gemini-3.8-flash`, `temperature=0.7`, `20` task `medium`, `3` lượt/task).
+- `data/accepted.jsonl`: 5 mẫu `PASS` được giữ lại từ model thật.
+- `data/rejected.jsonl`: 55 mẫu `FAIL` kèm lý do loại cụ thể.
 
 ## Cách chạy và tái tạo số liệu
 
@@ -20,11 +20,8 @@ Chạy từ thư mục gốc của repo:
 # 1. Chạy unit test & các ca thử lừa verifier
 python work/a_arithmetic/test_verifier.py
 
-# 2. Tạo lại tập probe_attempts.jsonl, accepted.jsonl, rejected.jsonl
-python work/a_arithmetic/runner.py probe
-
-# 3. Tính lại và đối chiếu số liệu từ log thô
-python work/a_arithmetic/runner.py reverify --input work/a_arithmetic/data/probe_attempts.jsonl
+# 2. Tính lại và đối chiếu số liệu từ log thô của lần chạy model thật
+python work/a_arithmetic/runner.py reverify --input work/a_arithmetic/data/attempts.jsonl
 ```
 
 ### Chạy với model thật (khi có API key hoặc Ollama cục bộ)
@@ -41,26 +38,19 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 
 ### Gemini thật (03/12/2026)
 
-Đã chạy `gemini-2.5-flash`, temperature `0.7`, 5 task × 3 lượt cho mỗi mức:
+| Model, mức | Log thô | Lượt API thành công | PASS | FAIL do output model | Lỗi API |
+|---|---|---:|---:|---:|---:|
+| `gemini-2.5-flash`, medium | `data/gemini/attempts.jsonl` | 15 | 15 | 0 | 0 |
+| `gemini-2.5-flash`, hard | `data/gemini_hard/attempts.jsonl` | 15 | 15 | 0 | 0 |
+| `gemini-3.8-flash`, medium | `data/attempts.jsonl` | 5 | 5 | 0 | 55 |
 
-| Mức | Log thô | PASS | FAIL |
-|---|---|---:|---:|
-| medium | `data/gemini/attempts.jsonl` | 15 | 0 |
-| hard | `data/gemini_hard/attempts.jsonl` | 15 | 0 |
+Mỗi batch dùng temperature `0.7`. Hai batch `gemini-2.5-flash` có 5 task × 3 lượt; batch `gemini-3.8-flash` có 20 task × 3 lượt. Cả ba log đã được `runner.py reverify` kiểm lại với `verdict_mismatches = 0` và `count_invariant_ok = true`.
 
-Cả hai log đã được `runner.py reverify` kiểm lại: `verdict_mismatches = 0`, `count_invariant_ok = true`. Các file `accepted.jsonl` và `rejected.jsonl` của từng mức nằm cùng thư mục log. **Không có mẫu LLM bị loại** trong hai batch này; 6 mẫu FAIL ở tập probe bên dưới là ca thử verifier, không được tính vào tỉ lệ model. Độ khó hiện vẫn quá thấp đối với model này, kể cả mức `hard`.
+**Đọc đúng batch 60 lượt:** 55 record trong `data/rejected.jsonl` có `raw_output` bắt đầu bằng `__API_ERROR__:` (429/503) và bị verifier gắn `missing_final_answer_tag`. Đó là lỗi gọi API, **không phải 55 lời giải sai của model**. Chỉ 5 lượt API thành công, cả 5 PASS. Giữ log để kiểm chứng sự cố; không dùng 5/60 làm pass rate của model. `runner.py` hiện có `--delay` và retry khi gặp 429/503; nếu vẫn lỗi, lệnh dừng mà không ghi batch mới thành FAIL.
 
 ### Verifier probe (không phải LLM)
 
-- **Unit & adversarial test (`test_verifier.py`)**: `8/8` test PASS (`0.002s`).
-- **Tập verifier-probe (`data/probe_attempts.jsonl`)**:
-  - Số task: `5` (`seed` từ `1900` đến `1904`, độ khó `medium`)
-  - Tổng số lượt (`attempts`): `8`
-  - `PASS`: `2` (đúng số record trong `data/accepted.jsonl`)
-  - `FAIL`: `6` (đúng số record trong `data/rejected.jsonl`)
-  - Kiểm tra bất biến `attempts == PASS + FAIL` và `verdict_mismatches == 0`: **Đạt** (`count_invariant_ok: true`).
-
-> Tập probe ở thư mục `data/` ghi `model: "verifier_probe_fixture"`; đây là dữ liệu thử verifier. Các lượt Gemini thật nằm riêng trong `data/gemini/` và `data/gemini_hard/`.
+`test_verifier.py` có 8 unit/adversarial test. Tập probe cũ có 8 lượt trên 5 task, 2 PASS và 6 FAIL, nhưng `data/accepted.jsonl` và `data/rejected.jsonl` hiện đã được batch 60 lượt ghi lại. Muốn tái tạo probe, chạy `python work/a_arithmetic/runner.py probe --out-dir work/a_arithmetic/data/probe` để không ghi đè dữ liệu model. Các probe là ca thử verifier, không được tính vào tỉ lệ model.
 
 ## Thử lừa verifier và kết quả
 
@@ -84,4 +74,10 @@ Cả hai log đã được `runner.py reverify` kiểm lại: `verdict_mismatche
 
 1. **Phạm vi toán tử**: Mới hỗ trợ `+`, `-`, `*` trên số nguyên; chưa có phép chia nguyên hay lũy thừa.
 2. **Độ nhạy định dạng**: Verifier yêu cầu đúng `FINAL_ANSWER: <integer>` ở dòng cuối; một model tính đúng nhưng dùng `\boxed{...}` hoặc quên tag sẽ bị tính là `FAIL` (lỗi format chứ không phải lỗi toán).
-3. **Tỉ lệ LLM chưa phân tách được độ khó**: Gemini đạt 30/30 PASS ở cả medium và hard. Cần tăng biên độ số, độ sâu biểu thức hoặc thử model yếu hơn nếu muốn tập có cả PASS lẫn FAIL. Hai batch hiện tại quá nhỏ để suy rộng hiệu năng.
+3. **Độ khó chưa phân tách được model**: 35/35 lượt API thành công ở ba batch đều PASS. Cần tăng độ sâu biểu thức hoặc thử model yếu hơn để quan sát lỗi tính toán.
+4. **Quota API**: Batch 60 lượt có 55 lỗi 429/503; dùng `--delay` và retry, đồng thời báo riêng lỗi API khi tính số liệu.
+
+## Nguồn dữ liệu và model sử dụng
+
+- **Dữ liệu đầu vào (synthetic)**: Sinh hoàn toàn bằng code cục bộ trong `generator.py` từ seed số nguyên (`1900`–`1919`), không dùng bộ dữ liệu bên ngoài.
+- **Model**: `gemini-2.5-flash` và `gemini-3.8-flash` gọi qua Google Gemini API (`google-genai`).

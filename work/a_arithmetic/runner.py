@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +121,22 @@ def _filter_and_save(records: list[dict[str, Any]], out_dir: Path, attempts_file
     }
 
 
+def _call_with_retry(fn, max_retries: int = 3, base_delay: float = 15.0) -> str:
+    last_exc: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if ("429" in msg or "503" in msg or "RESOURCE_EXHAUSTED" in msg or "UNAVAILABLE" in msg) and attempt < max_retries:
+                time.sleep(base_delay * (attempt + 1))
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     tasks = generate_batch(count=args.count, base_seed=args.base_seed, difficulty=args.difficulty)
     records: list[dict[str, Any]] = []
@@ -128,19 +145,33 @@ def cmd_run(args: argparse.Namespace) -> int:
         for attempt in range(1, args.attempts + 1):
             try:
                 if args.backend == "openai":
-                    raw = _call_openai_compatible(
-                        prompt=task.prompt,
-                        model=args.model,
-                        base_url=args.base_url,
-                        api_key=args.api_key,
-                        temperature=args.temperature,
+                    raw = _call_with_retry(
+                        lambda: _call_openai_compatible(
+                            prompt=task.prompt,
+                            model=args.model,
+                            base_url=args.base_url,
+                            api_key=args.api_key,
+                            temperature=args.temperature,
+                        )
+                    )
+                elif args.backend == "openrouter":
+                    raw = _call_with_retry(
+                        lambda: _call_openai_compatible(
+                            prompt=task.prompt,
+                            model=args.model,
+                            base_url=args.base_url or "https://openrouter.ai/api/v1",
+                            api_key=args.api_key or os.environ.get("OPENROUTER_API_KEY"),
+                            temperature=args.temperature,
+                        )
                     )
                 elif args.backend == "gemini":
-                    raw = _call_gemini(
-                        prompt=task.prompt,
-                        model=args.model,
-                        api_key=args.api_key,
-                        temperature=args.temperature,
+                    raw = _call_with_retry(
+                        lambda: _call_gemini(
+                            prompt=task.prompt,
+                            model=args.model,
+                            api_key=args.api_key,
+                            temperature=args.temperature,
+                        )
                     )
                 else:
                     raise ValueError(f"Unsupported backend: {args.backend}")
@@ -148,6 +179,9 @@ def cmd_run(args: argparse.Namespace) -> int:
                 raise RuntimeError(
                     f"Model call failed for {task.task_id}, attempt {attempt}; no dataset was written"
                 ) from exc
+
+            if args.delay > 0:
+                time.sleep(args.delay)
 
             rec = _build_record(
                 task=task,
@@ -278,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_run = sub.add_parser("run", help="Generate tasks and query a live model backend")
-    p_run.add_argument("--backend", choices=["openai", "gemini"], required=True)
+    p_run.add_argument("--backend", choices=["openai", "openrouter", "gemini"], required=True)
     p_run.add_argument("--model", required=True)
     p_run.add_argument("--base-url", default=None, help="Optional OpenAI-compatible base URL (e.g. http://localhost:11434/v1)")
     p_run.add_argument("--api-key", default=None)
@@ -287,6 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--difficulty", choices=["easy", "medium", "hard"], default="medium")
     p_run.add_argument("--attempts", type=int, default=3)
     p_run.add_argument("--temperature", type=float, default=0.7)
+    p_run.add_argument("--delay", type=float, default=0.0, help="Seconds to sleep between API calls (e.g. 13 for 5 RPM free tier)")
     p_run.add_argument("--out-dir", default=str(DEFAULT_DATA_DIR))
     p_run.set_defaults(func=cmd_run)
 
