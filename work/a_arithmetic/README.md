@@ -10,7 +10,7 @@ Luồng đầu cuối độc lập của **Mai Tuấn Anh**: sinh biểu thức 
 - `runner.py`: CLI gồm 3 lệnh `probe`, `reverify`, và `run` (gọi model thật qua OpenAI-compatible/Ollama hoặc Gemini).
 - `data/attempts.jsonl`: Log thô của 60 lượt chạy model thật (`gemini:gemini-3.8-flash`, `temperature=0.7`, `20` task `medium`, `3` lượt/task).
 - `data/accepted.jsonl`: 5 mẫu `PASS` được giữ lại từ model thật.
-- `data/rejected.jsonl`: 55 mẫu `FAIL` kèm lý do loại cụ thể.
+- `data/rejected.jsonl`: 55 lượt lỗi API bị verifier gắn `FAIL`; đây không phải 55 câu trả lời sai của model. Xem phần số liệu bên dưới.
 
 ## Cách chạy và tái tạo số liệu
 

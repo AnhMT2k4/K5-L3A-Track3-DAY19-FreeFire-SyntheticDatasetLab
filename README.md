@@ -1,5 +1,7 @@
 # LAB 19 · Dataset từ environment của bạn
 
+**Bài nộp của Mai Tuấn Anh và Nguyễn Hữu Tiến:** [xem code, dataset, báo cáo và lệnh kiểm tra](work/README.md).
+
 **Dựng một environment nhỏ có verifier, rồi dùng nó để sinh và lọc một dataset của riêng bạn.**
 
 Đề tài, công cụ, model, ngôn ngữ, cách làm: bạn chọn. Không có starter pack, không có bước bắt buộc.
