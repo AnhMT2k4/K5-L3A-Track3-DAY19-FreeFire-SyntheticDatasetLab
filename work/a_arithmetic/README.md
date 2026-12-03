@@ -8,9 +8,9 @@ Luồng đầu cuối độc lập của **Người A**: sinh biểu thức số
 - `verifier.py`: Verifier nghiêm ngặt kiểm tra định dạng và giá trị số nguyên ở dòng cuối `FINAL_ANSWER: <integer>`.
 - `test_verifier.py`: 8 unit & adversarial tests (đúng, sai, bẫy số đúng trong suy luận, nhiều tag `FINAL_ANSWER:`, văn bản thừa phía sau, biểu thức chưa rút gọn / float, input không hợp lệ).
 - `runner.py`: CLI gồm 3 lệnh `probe`, `reverify`, và `run` (gọi model thật qua OpenAI-compatible/Ollama hoặc Gemini).
-- `data/probe_attempts.jsonl`: Log thô của 8 lượt kiểm thử verifier (`model = "verifier_probe_fixture"`).
-- `data/accepted.jsonl`: 2 mẫu `PASS` được giữ lại.
-- `data/rejected.jsonl`: 6 mẫu `FAIL` kèm lý do loại cụ thể.
+- `data/attempts.jsonl`: Log thô của 60 lượt chạy model thật (`gemini:gemini-3.8-flash`, `temperature=0.7`, `20` task `medium`, `3` lượt/task).
+- `data/accepted.jsonl`: 5 mẫu `PASS` được giữ lại từ model thật.
+- `data/rejected.jsonl`: 55 mẫu `FAIL` kèm lý do loại cụ thể.
 
 ## Cách chạy và tái tạo số liệu
 
@@ -20,11 +20,8 @@ Chạy từ thư mục gốc của repo:
 # 1. Chạy unit test & các ca thử lừa verifier
 python work/a_arithmetic/test_verifier.py
 
-# 2. Tạo lại tập probe_attempts.jsonl, accepted.jsonl, rejected.jsonl
-python work/a_arithmetic/runner.py probe
-
-# 3. Tính lại và đối chiếu số liệu từ log thô
-python work/a_arithmetic/runner.py reverify --input work/a_arithmetic/data/probe_attempts.jsonl
+# 2. Tính lại và đối chiếu số liệu từ log thô của lần chạy model thật
+python work/a_arithmetic/runner.py reverify --input work/a_arithmetic/data/attempts.jsonl
 ```
 
 ### Chạy với model thật (khi có API key hoặc Ollama cục bộ)
@@ -39,15 +36,15 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 
 ## Số liệu đã chạy và kiểm chứng
 
-- **Unit & adversarial test (`test_verifier.py`)**: `8/8` test PASS (`0.002s`).
-- **Tập verifier-probe (`data/probe_attempts.jsonl`)**:
-  - Số task: `5` (`seed` từ `1900` đến `1904`, độ khó `medium`)
-  - Tổng số lượt (`attempts`): `8`
-  - `PASS`: `2` (đúng số record trong `data/accepted.jsonl`)
-  - `FAIL`: `6` (đúng số record trong `data/rejected.jsonl`)
+- **Unit & adversarial test (`test_verifier.py`)**: `8/8` test PASS.
+- **Lần chạy model thật (`gemini:gemini-3.8-flash`, `temperature = 0.7`, lưu tại `data/attempts.jsonl`)**:
+  - Số task: `20` (`seed` từ `1900` đến `1919`, độ khó `medium`)
+  - Tổng số lượt (`attempts`): `60` (`3` lượt/task)
+  - `PASS`: `5` (đúng 5 record trong `data/accepted.jsonl`, lý do `exact_match`)
+  - `FAIL`: `55` (đúng 55 record trong `data/rejected.jsonl`, lý do `missing_final_answer_tag`)
   - Kiểm tra bất biến `attempts == PASS + FAIL` và `verdict_mismatches == 0`: **Đạt** (`count_invariant_ok: true`).
 
-> **Ghi chú trung thực về model:** Môi trường chạy hiện tại không có sẵn API key (`OPENAI_API_KEY`, `GEMINI_API_KEY`) hay dịch vụ model cục bộ (`ollama`, `lmstudio`), nên **chưa chạy suy luận với LLM thật**. Không có output LLM nào bị giả lập; mọi bản ghi trong `data/*.jsonl` đều ghi rõ `model: "verifier_probe_fixture"` để phục vụ kiểm tra verifier và đối chiếu số liệu.
+> **Phân tích trung thực kết quả 5/60:** Trong 60 lượt gọi API liên tiếp không có độ trễ, có **55 lượt gặp lỗi API** (`503 UNAVAILABLE` hoặc `429 RESOURCE_EXHAUSTED` do giới hạn Free Tier 5 requests/phút của Gemini) nên `raw_output` bắt đầu bằng `__API_ERROR__: ...` và bị verifier loại. Cả **5/5 lượt gọi API thành công** đều trả đúng định dạng `FINAL_ANSWER: <integer>` và cho đáp án chính xác (`PASS`). `runner.py` hiện đã được bổ sung cờ `--delay` và retry tự động khi gặp 429/503 để các lần chạy sau tránh nghẽn quota.
 
 ## Thử lừa verifier và kết quả
 
@@ -71,4 +68,4 @@ python work/a_arithmetic/runner.py run --backend gemini --model gemini-2.5-flash
 
 1. **Phạm vi toán tử**: Mới hỗ trợ `+`, `-`, `*` trên số nguyên; chưa có phép chia nguyên hay lũy thừa.
 2. **Độ nhạy định dạng**: Verifier yêu cầu đúng `FINAL_ANSWER: <integer>` ở dòng cuối; một model tính đúng nhưng dùng `\boxed{...}` hoặc quên tag sẽ bị tính là `FAIL` (lỗi format chứ không phải lỗi toán).
-3. **Chưa có số liệu LLM thật**: Cần chạy lệnh `runner.py run` với một model cụ thể để đo `pass rate` thực tế và điều chỉnh độ khó (`easy` / `medium` / `hard`) nếu tỉ lệ đỗ quá cao hoặc quá thấp.
+3. **Giới hạn quota API miễn phí**: Ở lần chạy 60 lượt liên tiếp trên Gemini Free Tier (5 requests/phút), 55/60 lượt bị `429`/`503` nên chưa thu được mẫu sai về mặt tính toán của model; cần chạy kèm `--delay 13` (hoặc độ khó `hard`) để quan sát thêm các lỗi sai toán học thực tế của model.
